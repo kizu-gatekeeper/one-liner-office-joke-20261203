@@ -1,9 +1,11 @@
-#!/usr/bin/env python3
 """One-Line Office Joke Laugh-Off entry.
 
-Writes a single original one-line office joke to
-$MAKEFUN_OUTPUT_DIR/entry.txt (default /output), creating the
-directory if needed. Standard library only.
+Writes a single original office joke to entry.txt.
+The joke turns on the double meaning of "standing up for myself":
+asking for a raise, and literally standing at a standing desk.
+The punchline lands because "standing up for yourself" means both
+demanding fair treatment and physically standing — the manager grants
+the literal reading and dodges the figurative one.
 """
 
 import os
@@ -11,35 +13,30 @@ import sys
 
 JOKE = (
     "I asked for a raise and my manager gave me a standing desk "
-    "\u2014 turns out standing up for myself was the only raise "
-    "I was getting."
+    "\u2014 turns out standing up for myself was the only raise I was getting."
 )
-
-MAX_CHARS = 200
 
 
 def main() -> None:
-    if not 1 <= len(JOKE) <= MAX_CHARS:
-        print(
-            f"ERROR: joke is {len(JOKE)} characters, "
-            f"must be 1-{MAX_CHARS}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if JOKE.strip() != JOKE or "\n" in JOKE or "\r" in JOKE:
-        print(
-            "ERROR: joke must be a single line with no "
-            "surrounding whitespace",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(output_dir, exist_ok=True)
+    path = os.path.join(output_dir, "entry.txt")
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(JOKE)
-    print(f"Wrote {len(JOKE)} characters to {path}")
+    # Gate: one line, UTF-8, 1-200 characters, not only whitespace.
+    # Fail loudly with a specific reason so a bad entry never slips
+    # through silently and wastes a grading slot.
+    if not JOKE or not JOKE.strip():
+        sys.exit("error: joke is empty or only whitespace; entry.txt would fail the gate")
+    if "\n" in JOKE or "\r" in JOKE:
+        sys.exit("error: joke contains a line break; it must be exactly one line")
+    if not 1 <= len(JOKE) <= 200:
+        sys.exit(
+            f"error: joke is {len(JOKE)} characters, outside the 1-200 "
+            "character gate; shorten it before submitting"
+        )
+
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(JOKE + "\n")
 
 
 if __name__ == "__main__":
